@@ -50,23 +50,29 @@ h2{margin:8px 0 2px;font-size:.95rem}
 .play img,.icon{width:auto;height:30px;line-height:30px;margin:0 auto 2px}
 .play img{width:30px}
 .grid .fav{flex:none;padding:1px}
-#video{padding:0 8px 16px}
-#video a{display:block;margin:5px 0;padding:12px;border-radius:9px;background:#17364d;color:#fff;text-decoration:none}
+#net{margin:0 12px 10px;padding:10px;border-radius:10px;background:#f2c94c;color:#111;font-weight:bold;text-align:center}
+.wait{display:flex;justify-content:center;align-items:center;gap:10px;white-space:nowrap}
+.load{display:flex;align-items:center;gap:4px;height:26px}
+.load i{width:5px;height:24px;border-radius:3px;background:#e53935;animation:ld .5s ease-in-out infinite alternate}
+.load i:nth-child(2){background:#f2c94c;animation-delay:-.4s}
+.load i:nth-child(3){background:#2fae4f;animation-delay:-.2s}
+.load i:nth-child(4){background:#29b6f6;animation-delay:-.6s}
+.load i:nth-child(5){background:#ab47bc;animation-delay:-.3s}
+@keyframes ld{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+#zz{position:static;display:block;margin:6px 8px}
 </style>
 </head>
 <body>
 <div id="top">
 <select id="zz" aria-label="স্লিপ মোড"><option value="0">😴</option><option value="30">😴৩০</option><option value="45">😴৪৫</option></select>
-<h1>বাংলা FM রেডিও</h1>
 <div id="bars"></div>
-<div id="now" aria-live="polite">চ্যানেল আনছি...</div>
+<div id="now" aria-live="polite"><div class="wait"><span>নেট কানেক্ট হচ্ছে</span><span class="load" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div></div>
+<div id="net" role="status" hidden>📶 নেট খুঁজছে... কানেক্ট হলেই বাজবে</div>
 <div class="ctl"><button id="prev" aria-label="আগের চ্যানেল">⏮</button><button id="play">▶ PLAY</button><button id="next" aria-label="পরের চ্যানেল">⏭</button></div>
 <nav id="jump"></nav>
 </div>
 <div id="scroll">
 <main id="lists"></main>
-<section id="video"><h2>🎬 গানের ভিডিও ও স্টেশন পেজ</h2><a href="https://zeno.fm/radio/relaks-radio-bangla/" target="_blank" rel="noopener">Relaks Radio Bangla</a><a href="https://zeno.fm/radio/gaan-baksho/" target="_blank" rel="noopener">Gaan Baksho</a><a href="https://zeno.fm/radio/radio-jamuna/" target="_blank" rel="noopener">Radio Jamuna</a><a href="https://music.youtube.com/channel/UCID-e04-H5Luw7tKq25QS-w" target="_blank" rel="noopener">G Series Music</a><a href="https://www.youtube.com/soundtek" target="_blank" rel="noopener">Soundtek</a><a href="https://www.youtube.com/channel/UC7OCJkRuAfXa2D-KY8osZIA" target="_blank" rel="noopener">Sangeeta (বাউল ও লোকগান)</a><a href="https://www.youtube.com/@cdchoicelabel" target="_blank" rel="noopener">CD Choice</a><a href="https://www.youtube.com/c/AnupamMusic" target="_blank" rel="noopener">Anupam Music</a><a href="https://www.youtube.com/channel/UCxjk0jpZguFJuyrNM_EIP3w" target="_blank" rel="noopener">Anupam Movie Songs (সিনেমার গান)</a><a href="https://www.youtube.com/c/StreamBangla" target="_blank" rel="noopener">Stream Bangla</a><a href="https://www.youtube.com/channel/UC5paYBkt4D7vTLdoMFYfigQ" target="_blank" rel="noopener">Cine Bangla Music</a><a href="https://www.youtube.com/channel/UCyv442PyjU6Yon8YqzGfeyw" target="_blank" rel="noopener">bangla music24</a><a href="https://www.youtube.com/channel/UCf3yVnGZL7mBcoGqc5Y1z2g/videos" target="_blank" rel="noopener">S Music Plus</a><a href="https://www.youtube.com/channel/UChW6KklinqYNU9VfVZzaoMA" target="_blank" rel="noopener">Music Live</a><a href="https://www.youtube.com/@HKMusicOfficialBD" target="_blank" rel="noopener">HK Music</a></section>
-<p id="missing" style="padding:0 12px;color:#aab"></p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script>
@@ -105,7 +111,7 @@ async function fetchList(q) {
   return [];
 }
 
-const EXTRA = [{"name": "Radio Ullash", "url": "https://stream.zeno.fm/gpgkgp9mp18uv.mp3", "hls": false, "logo": ""}, {"name": "Uttorbango Betar", "url": "https://stream.zeno.fm/spqbxkqxdf9uv", "hls": false, "logo": ""}, {"name": "Radio GoonGoon", "url": "https://audio.streamcast.xyz/listen/radiogoongoon/radio.mp3", "hls": false, "logo": ""}, {"name": "Radio Vivid Voice", "url": "https://stream.zeno.fm/xuin6ocdc2juv", "hls": false, "logo": ""}, {"name": "Rajshahi FM", "url": "https://stream.zeno.fm/nxfshdayjrdvv", "hls": false, "logo": ""}, {"name": "Mellow Bangla", "url": "https://radio.mellowbangla.com/stream", "hls": false, "logo": ""}, {"name": "Radio JKKNIU", "url": "https://stream.zeno.fm/risgdzpf1cxtv", "hls": false, "logo": ""}, {"name": "Bangladesh Betar", "url": "https://stream.zeno.fm/8sn7cac604zuv", "hls": false, "logo": ""}, {"name": "Radio Bushra", "url": "https://stream.zeno.fm/mzuka1fdxzzuv", "hls": false, "logo": ""}, {"name": "Radio Purbakantho", "url": "https://stream.zeno.fm/r8sntxcw81zuv", "hls": false, "logo": ""}, {"name": "A2Z RADIO", "url": "https://listen.radioking.com/radio/1743/stream/125", "hls": false, "logo": ""}, {"name": "Peoples Radio 91.6 FM", "url": "https://s3.myradiostream.com:14498/listen.mp3", "hls": false, "logo": ""}, {"name": "Radio Bhumi", "url": "https://stream.zeno.fm/be5bqmk1k18uv", "hls": false, "logo": ""}, {"name": "S-Radio", "url": "https://as1.digitalsynapsebd.com/proxy/zkpnarpg/stream", "hls": false, "logo": ""}, {"name": "Radio Shadhin", "url": "https://stream.zeno.fm/eabgu655puquv", "hls": false, "logo": ""}, {"name": "Muhammad Siddiq al-Minshawi", "url": "https://qurango.net/radio/mohammed_siddiq_alminshawi", "hls": false, "logo": ""}, {"name": "Radio Foorti", "url": "https://radiofoorti.fm/api/stream", "hls": false, "logo": ""}, {"name": "Dhaka FM", "url": "https://play.dhakafm904.com/;", "hls": false, "logo": ""}, {"name": "Universal Health Radio (বাংলা)", "url": "https://radio.universalhealthradio.org/uhr-bn.mp3", "hls": false, "logo": ""}, {"name": "Spice FM", "url": "https://stream.spicefmbd.com/stream.m3u8", "hls": true, "logo": ""}, {"name": "Radio Today", "url": "https://stream-285.surfernetwork.com/8wv4d8g4344tv", "hls": false, "logo": ""}, {"name": "Radio Din Raat 93.6 FM", "url": "https://mtv.sunplex.live/Radio-dinraat/tracks-a1/mono.m3u8", "hls": true, "logo": ""}, {"name": "Hemel Music", "url": "https://stream.zeno.fm/s4f64yu82c9uv", "hls": false, "logo": ""}, {"name": "Radio Sondhi", "url": "https://stream.zeno.fm/4k1vwiexedzvv", "hls": false, "logo": ""}];
+const EXTRA = [];
 let found = [], current = null, favs = [], recent = [];
 try { favs = JSON.parse(localStorage.getItem("favorites")) || []; current = localStorage.getItem("lastChannel"); recent = JSON.parse(localStorage.getItem("recent")) || []; } catch (e) {}
 
@@ -149,9 +155,10 @@ function render() {
   all = [];
   $("lists").textContent = "";
   $("jump").textContent = "";
-  const groups = [["⭐ আমার ফেভারিট", favs], ["➕ যোগ করা স্টেশন", EXTRA], ...found];
+  const groups = [["⭐ আমার ফেভারিট", favs], ...found.filter(g => g[0] === "বাংলাদেশের চ্যানেল"), ["➕ যোগ করা স্টেশন", EXTRA], ...found.filter(g => g[0] !== "বাংলাদেশের চ্যানেল")];
   const last = recent.find(x => x.url === current);
   if (last && !groups.some(g => g[1].some(x => x.url === current))) groups.push(["▶ শেষ শোনা", [last]]);
+  groups.sort((a, b) => (a[0] === "হিন্দি চ্যানেল") - (b[0] === "হিন্দি চ্যানেল"));
   const view = groups.filter(g => g[1].length).map(([title, list]) => ({
     title, items: list.map(st => { all.push({ ...st, b: [] }); return { st, i: all.length - 1 }; })
   }));
@@ -167,10 +174,6 @@ function render() {
     j.onclick = () => { h.scrollIntoView({ behavior: "smooth" }); };
     $("jump").appendChild(j);
   });
-  const v = document.createElement("button");
-  v.textContent = "🎬 ভিডিও";
-  v.onclick = () => $("video").scrollIntoView({ behavior: "smooth" });
-  $("jump").appendChild(v);
   at = all[was] && all[was].url === current ? was : Math.max(0, all.findIndex(x => x.url === current));
   $("scroll").scrollTop = y;
 }
@@ -196,35 +199,12 @@ function center() {
 }
 window.addEventListener("resize", () => { fit(); center(); });
 
-// স্ক্রিনশটের নাম ধরে ধরে স্ট্রিম লিংক খোঁজা
-const WANTED = "Spice FM|Radio Bhumi|Dhaka FM|Radio Today|Jago FM|Peoples Radio|Radio Foorti|Radio Din Raat|Radio 71|Radio Shadhin|Radio Amber|Traffic FM|Radio Chilmari|Radio Bikrampur|Radio Nalta|Radio Sagar|Radio Saikat|Lokobetar|Radio Mukti|Radio Meghna|Radio Naf|BU Radio|Radio JKKNIU|Radio Purbakantho|Uttorbango Betar|Radio Treetal|Radio GoonGoon|FnF|Mellow Bangla|London Bangla Radio|Rajshahi FM|Sylheti Music|Betar Torongo|Bengali Radio|QFM|Radio Jamuna|Radio Dhoni|Nazrul Geeti|Band Radio|Relaks Radio|Radio Vivid Voice|Gaan Baksho|SBS Bangla|Radio Bushra|Radio Shodesh|Radio Anannya|Radio Ullash|Irish Bangla|Radio Janata|Radio 19|Radio Hearts|Nex Radio|Bindaz FM|Sakib FM|Farm Radio|Woadi|Shanti Radio|Mirchi FM Fiji|Rainbow FM|Humm FM|Big FM|Kadak FM|Radio Azad|Asian Sound|Asian Air Radio|Asian Music Radio|Lyca Radio|Lyca Gold|Radio Dabang|Bharat FM|Radio Sangam|Vividh Bharati|FM Gold|Fun Asia|Radio Olive|Intense|Ujala Radio|Suno 1024|Bolly 92.3|Radio Komal|Sky Radio|Marina Mango|Wazaa FM|Sargam FM|Radio Rasonic|Walk Talk|CHIN|Taal FM|Radio Ashiqana|Vahon|Radio Zindagi|Radio Masti|Radio Afsana|Radio Mastana|Radio S1|Suvidha Radio|Radio Jaras|FM 91|Shabnam Radio|Revive FM|Hindvani|Radio Sargam|Sitara FM|Radio Nagma|Naya Andaz|Sangeet Radio|Radio Guyana|Lotus FM|East FM|Eastwave|Gaane Purane|Hindi Old Songs|Radio Namkin|Hindi Retro|Shripad|Radio Indradhanush|Old Gold|Hindi Old Hits|Sandesh Radio|Radio 88|Radio Taj|Gold Revivals|Rangeela|Madhur Awaz|Radio SBS FM|Hits of Bollywood|Mohabbat Radio|Radio Adda|Radio Antara|Roqraw|Madhur Sangeet|Agra Radio|Radio Gazal|Sangeet Samvaad|Suranjali|Hindi Gold|Oye India|Club Asia|Olive Retro|Golden Voice|Goldy Evergreen|Taal Radio|Evergreen Old|Classic Radio Hindi|Bolly Hits".split("|");
-const plain = t => t.toLowerCase().replace(/[^a-z0-9]/g, "");
-const toStation = s => ({ name: s.name.trim(), url: s.url_resolved, hls: s.hls == 1, logo: (s.favicon || "").startsWith("https://") ? s.favicon : "" });
-
-async function findWanted(seen) {
-  const hits = [], missing = [];
-  let done = 0;
-  const queue = [...WANTED];
-  async function worker() {
-    while (queue.length) {
-      const want = queue.shift();
-      const list = await fetchList("name=" + encodeURIComponent(want));
-      const ok = list.filter(s => (s.url_resolved || "").startsWith("https://") && plain(s.name).startsWith(plain(want)) && !OTHER.test(s.language));
-      const s = ok.find(x => plain(x.name) === plain(want)) || ok[0];
-      if (!s) missing.push(want);
-      else if (!seen.has(s.url_resolved)) { seen.add(s.url_resolved); hits.push(toStation(s)); }
-      done++;
-      if (audio.paused) $("now").textContent = "আরও চ্যানেল খোঁজা হচ্ছে " + done + "/" + WANTED.length;
-    }
-  }
-  await Promise.all([worker(), worker(), worker(), worker()]);
-  found.push(["স্ক্রিনশটের আরও চ্যানেল", hits]);
-  render();
-  center();
-  $("missing").textContent = missing.length ? "যেগুলো পাওয়া যায়নি (" + missing.length + "): " + missing.join(", ") : "";
-  if (audio.paused) $("now").textContent = "একটা চ্যানেল বেছে নিন";
+// তালিকার তথ্য থেকে দরকারি অংশটুকু নেওয়া
+function toStation(s) {
+  return { name: s.name.trim(), url: s.url_resolved, logo: (s.favicon || "").startsWith("https://") ? s.favicon : "", hls: s.hls == 1 };
 }
 
+const loading = $("now").innerHTML;
 async function init() {
   fit();
   render();
@@ -240,10 +220,14 @@ async function init() {
     seen.add(key); seen.add(url);
     return true;
   }).slice(0, GROUPS[k][2]).map(toStation)]);
+  const hindi = found.splice(2, 2).flatMap(g => g[1]).slice(0, 20);
+  found.push(["হিন্দি চ্যানেল", hindi]);
   render();
   center();
+  // কোনো চ্যানেল না এলে লেখাটা রেখে আবার চেষ্টা
+  if (!all.length) { $("now").innerHTML = loading; setTimeout(init, 5000); return; }
   autoStart();
-  await findWanted(seen);
+  if (audio.paused) $("now").textContent = "একটা চ্যানেল বেছে নিন";
 }
 
 // শুধু ওয়াইফাইতে বাজবে। ব্রাউজার ওয়াইফাই নিশ্চিত করতে না পারলেও বাজবে না
@@ -329,6 +313,15 @@ function autoStart() {
 if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener("change", () => { if (wifiOk()) autoStart(); else cutStream(); });
 document.addEventListener("visibilitychange", () => { autoStart(); });
 window.addEventListener("online", autoStart);
+// নেট না থাকলে বোতামের উপরে লেখা দেখাবে
+function netMsg() {
+  const off = navigator.onLine === false;
+  $("net").hidden = !off;
+  $("now").style.visibility = off ? "hidden" : "";
+}
+window.addEventListener("online", netMsg);
+window.addEventListener("offline", netMsg);
+netMsg();
 // ব্রাউজার নিজে চালু হওয়া আটকালে পর্দায় যেকোনো জায়গায় একবার ছুঁলেই চালু
 document.addEventListener("click", e => { if (blocked && !e.target.closest("button,select")) autoStart(); });
 
@@ -357,8 +350,6 @@ if ("mediaSession" in navigator) {
   navigator.mediaSession.setActionHandler("previoustrack", $("prev").onclick);
   navigator.mediaSession.setActionHandler("nexttrack", $("next").onclick);
 }
-// ভিডিও খুললে রেডিও থেমে যায়
-$("video").onclick = e => { if (e.target.closest("a")) { userStopped = true; stop(); audio.pause(); } };
 init();
 </script>
 </body>
