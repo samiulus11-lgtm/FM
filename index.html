@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>বাংলা FM রেডিও</title>
+<meta name="theme-color" content="#0c1e2c">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+body{margin:0;background:#0c1e2c;color:#fff;font-family:sans-serif;text-align:center}
+h1{margin:0;padding:16px;color:#f2c94c;font-size:1.6rem}
+#top{position:sticky;top:0;background:#0c1e2c;padding-bottom:8px}
+#bars{height:110px;background:#000;display:flex;align-items:flex-end;gap:5px;padding:0 12px}
+#bars i{flex:1;height:8%;background:#f2c94c;border-radius:8px 8px 0 0}
+.on #bars i{animation:d .7s ease-in-out infinite alternate}
+@keyframes d{to{height:90%}}
+#now{margin:10px;min-height:2.6em}
+button{cursor:pointer;color:#fff;font-weight:bold;border:0;font-size:1rem}
+.ctl{display:flex;gap:8px;padding:0 12px}
+.ctl button{flex:1;padding:16px;border-radius:14px;background:#1f6f64;font-size:1.3rem}
+.ctl #play{flex:2;background:#e53935}
+h2{color:#f2c94c;font-size:1.15rem;margin:20px 0 4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 12px}
+.grid button{border-radius:12px;background:#17364d;padding:16px 6px}
+.grid button.sel{background:#2fae4f}
+</style>
+</head>
+<body>
+<div id="top">
+<h1>বাংলা FM রেডিও</h1>
+<div id="bars"></div>
+<div id="now" aria-live="polite">চ্যানেল আনছি...</div>
+<div class="ctl"><button id="prev" aria-label="আগের চ্যানেল">⏮</button><button id="play">▶ PLAY</button><button id="next" aria-label="পরের চ্যানেল">⏭</button></div>
+</div>
+<main id="lists"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<script>
+// radio-browser.info: বিনামূল্যের পাবলিক রেডিও তালিকা, কোনো API কী লাগে না
+const HOSTS = ["de1", "de2", "fi1", "at1"];
+const GROUPS = [
+  ["কলকাতার বাংলা চ্যানেল", "countrycode=IN&language=bengali", 60],
+  ["বাংলাদেশের বাংলা চ্যানেল", "countrycode=BD", 60],
+  ["হিন্দি সুপারহিট গান", "countrycode=IN&language=hindi", 8]
+];
+const NOT_MUSIC = /news|talk|quran|islam|waz|bhajan|devotion|relig|sport|খবর|কুরআন/i;
+const $ = id => document.getElementById(id);
+const audio = new Audio();
+let all = [], at = 0, hls, fails = 0, timer;
+for (let i = 0; i < 16; i++) {
+  const b = document.createElement("i");
+  b.style.animationDelay = (i % 5) * -0.23 + "s";
+  $("bars").appendChild(b);
+}
+
+async function fetchList(q) {
+  for (const h of HOSTS) {
+    try {
+      const r = await fetch(`https://${h}.api.radio-browser.info/json/stations/search?${q}&hidebroken=true&order=clickcount&reverse=true&limit=100`, { signal: AbortSignal.timeout(8000) });
+      if (r.ok) return await r.json();
+    } catch (e) {}
+  }
+  return [];
+}
+
+async function init() {
+  const results = await Promise.all(GROUPS.map(g => fetchList(g[1])));
+  const seen = new Set();
+  results.forEach((list, k) => {
+    const good = list.filter(s => {
+      const url = s.url_resolved || "";
+      const key = s.name.trim().toLowerCase();
+      if (!url.startsWith("https://") || NOT_MUSIC.test(s.name + " " + s.tags) || seen.has(key) || seen.has(url)) return false;
+      seen.add(key); seen.add(url);
+      return true;
+    }).slice(0, GROUPS[k][2]);
+    if (!good.length) return;
+    const h = document.createElement("h2");
+    h.textContent = GROUPS[k][0];
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    good.forEach(s => {
+      const b = document.createElement("button");
+      b.textContent = s.name.trim();
+      const i = all.length;
+      b.onclick = () => { fails = 0; tune(i); };
+      all.push({ name: s.name.trim(), url: s.url_resolved, hls: s.hls == 1, b });
+      grid.appendChild(b);
+    });
+    $("lists").append(h, grid);
+  });
+  $("now").textContent = all.length ? "একটা চ্যানেল বেছে নিন বা PLAY চাপুন" : "চ্যানেল আনা গেল না। ইন্টারনেট দেখে পেজটা আবার খুলুন।";
+}
+
+function tune(i) {
+  if (!all.length) return;
+  at = (i + all.length) % all.length;
+  const s = all[at];
+  all.forEach(x => x.b.classList.toggle("sel", x === s));
+  $("now").textContent = s.name + " চালু হচ্ছে...";
+  clearTimeout(timer);
+  if (hls) { hls.destroy(); hls = null; }
+  if (s.hls && window.Hls && Hls.isSupported()) {
+    hls = new Hls();
+    hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) skip(); });
+    hls.loadSource(s.url);
+    hls.attachMedia(audio);
+  } else audio.src = s.url;
+  audio.play().catch(e => { if (e.name === "NotAllowedError") $("now").textContent = "PLAY চাপুন"; });
+  timer = setTimeout(skip, 15000);
+  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: s.name, artist: "বাংলা FM রেডিও" });
+}
+
+// বন্ধ চ্যানেল হলে নিজে থেকেই পরেরটায় যায়
+function skip() {
+  clearTimeout(timer);
+  if (++fails > 8) return $("now").textContent = "চ্যানেল চলছে না। ইন্টারনেট দেখে অন্য চ্যানেল চাপুন।";
+  tune(at + 1);
+}
+
+audio.onplaying = () => { clearTimeout(timer); fails = 0; document.body.className = "on"; $("play").textContent = "⏸ PAUSE"; $("now").textContent = all[at].name; };
+audio.onpause = () => { document.body.className = ""; $("play").textContent = "▶ PLAY"; };
+audio.onerror = () => { if (!hls) skip(); };
+$("play").onclick = () => {
+  if (!audio.paused) { clearTimeout(timer); audio.pause(); }
+  else { fails = 0; tune(at); }
+};
+$("prev").onclick = () => { fails = 0; tune(at - 1); };
+$("next").onclick = () => { fails = 0; tune(at + 1); };
+if ("mediaSession" in navigator) {
+  navigator.mediaSession.setActionHandler("previoustrack", $("prev").onclick);
+  navigator.mediaSession.setActionHandler("nexttrack", $("next").onclick);
+}
+// অ্যান্ড্রয়েডে প্রথম চাপে Brave-এ খোলে; Brave না থাকলে এই ব্রাউজারেই থাকে
+let triedBrave = false;
+document.addEventListener("click", e => {
+  if (triedBrave || navigator.brave || location.protocol !== "https:" || location.hash === "#nobrave" || !/Android/i.test(navigator.userAgent)) return;
+  triedBrave = true;
+  e.preventDefault();
+  e.stopPropagation();
+  const here = location.href.split("#")[0];
+  location.href = "intent://" + here.slice(8) + "#Intent;scheme=https;package=com.brave.browser;S.browser_fallback_url=" + encodeURIComponent(here + "#nobrave") + ";end";
+}, true);
+init();
+</script>
+</body>
+</html>
