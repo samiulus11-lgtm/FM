@@ -40,9 +40,11 @@ h2{color:#f2c94c;font-size:1.15rem;margin:20px 0 4px}
 // radio-browser.info: বিনামূল্যের পাবলিক রেডিও তালিকা, কোনো API কী লাগে না
 const HOSTS = ["de1", "de2", "fi1", "at1"];
 const GROUPS = [
-  ["কলকাতার বাংলা চ্যানেল", "countrycode=IN&language=bengali", 60],
+  ["বাংলাদেশ বেতার ও বিবিধ ভারতী", ["countrycode=BD&name=betar", "countrycode=IN&name=vividh"], 12],
+  ["কলকাতার বাংলা চ্যানেল", ["countrycode=IN&language=bengali", "countrycode=IN&state=West%20Bengal", "countrycode=IN&name=kolkata"], 60],
   ["বাংলাদেশের বাংলা চ্যানেল", "countrycode=BD", 60],
-  ["হিন্দি সুপারহিট গান", "countrycode=IN&language=hindi", 8]
+  ["পুরনো হিন্দি গান", ["countrycode=IN&tag=retro", "countrycode=IN&tag=oldies", "name=old%20hindi", "name=kishore%20kumar", "name=mohammed%20rafi", "name=lata"], 15],
+  ["হিন্দি সুপারহিট গান", "countrycode=IN&language=hindi", 20]
 ];
 const NOT_MUSIC = /news|talk|quran|islam|waz|bhajan|devotion|relig|sport|খবর|কুরআন/i;
 const $ = id => document.getElementById(id);
@@ -65,7 +67,7 @@ async function fetchList(q) {
 }
 
 async function init() {
-  const results = await Promise.all(GROUPS.map(g => fetchList(g[1])));
+  const results = await Promise.all(GROUPS.map(async g => (await Promise.all([].concat(g[1]).map(fetchList))).flat()));
   const seen = new Set();
   results.forEach((list, k) => {
     const good = list.filter(s => {
@@ -91,12 +93,22 @@ async function init() {
     $("lists").append(h, grid);
   });
   $("now").textContent = all.length ? "একটা চ্যানেল বেছে নিন বা PLAY চাপুন" : "চ্যানেল আনা গেল না। ইন্টারনেট দেখে পেজটা আবার খুলুন।";
+  let last = null;
+  try { last = localStorage.getItem("lastChannel"); } catch (e) {}
+  const i = all.findIndex(x => x.url === last);
+  if (i >= 0) {
+    at = i;
+    all[i].b.classList.add("sel");
+    all[i].b.scrollIntoView({ block: "center" });
+    $("now").textContent = all[i].name + " (PLAY চাপুন)";
+  }
 }
 
 function tune(i) {
   if (!all.length) return;
   at = (i + all.length) % all.length;
   const s = all[at];
+  try { localStorage.setItem("lastChannel", s.url); } catch (e) {}
   all.forEach(x => x.b.classList.toggle("sel", x === s));
   $("now").textContent = s.name + " চালু হচ্ছে...";
   clearTimeout(timer);
