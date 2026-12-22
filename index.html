@@ -50,6 +50,8 @@ h2{margin:8px 0 2px;font-size:.95rem}
 .play img,.icon{width:auto;height:30px;line-height:30px;margin:0 auto 2px}
 .play img{width:30px}
 .grid .fav{flex:none;padding:1px}
+#video{padding:0 8px 16px}
+#video a{display:block;margin:5px 0;padding:12px;border-radius:9px;background:#17364d;color:#fff;text-decoration:none}
 </style>
 </head>
 <body>
@@ -63,6 +65,7 @@ h2{margin:8px 0 2px;font-size:.95rem}
 </div>
 <div id="scroll">
 <main id="lists"></main>
+<section id="video"><h2>🎬 গানের ভিডিও ও স্টেশন পেজ</h2><a href="https://zeno.fm/radio/relaks-radio-bangla/" target="_blank" rel="noopener">Relaks Radio Bangla</a><a href="https://zeno.fm/radio/gaan-baksho/" target="_blank" rel="noopener">Gaan Baksho</a><a href="https://zeno.fm/radio/radio-jamuna/" target="_blank" rel="noopener">Radio Jamuna</a><a href="https://music.youtube.com/channel/UCID-e04-H5Luw7tKq25QS-w" target="_blank" rel="noopener">G Series Music</a><a href="https://www.youtube.com/soundtek" target="_blank" rel="noopener">Soundtek</a><a href="https://www.youtube.com/channel/UC7OCJkRuAfXa2D-KY8osZIA" target="_blank" rel="noopener">Sangeeta (বাউল ও লোকগান)</a><a href="https://www.youtube.com/@cdchoicelabel" target="_blank" rel="noopener">CD Choice</a><a href="https://www.youtube.com/c/AnupamMusic" target="_blank" rel="noopener">Anupam Music</a><a href="https://www.youtube.com/channel/UCxjk0jpZguFJuyrNM_EIP3w" target="_blank" rel="noopener">Anupam Movie Songs (সিনেমার গান)</a><a href="https://www.youtube.com/c/StreamBangla" target="_blank" rel="noopener">Stream Bangla</a><a href="https://www.youtube.com/channel/UC5paYBkt4D7vTLdoMFYfigQ" target="_blank" rel="noopener">Cine Bangla Music</a><a href="https://www.youtube.com/channel/UCyv442PyjU6Yon8YqzGfeyw" target="_blank" rel="noopener">bangla music24</a><a href="https://www.youtube.com/channel/UCf3yVnGZL7mBcoGqc5Y1z2g/videos" target="_blank" rel="noopener">S Music Plus</a><a href="https://www.youtube.com/channel/UChW6KklinqYNU9VfVZzaoMA" target="_blank" rel="noopener">Music Live</a><a href="https://www.youtube.com/@HKMusicOfficialBD" target="_blank" rel="noopener">HK Music</a></section>
 <p id="missing" style="padding:0 12px;color:#aab"></p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
@@ -102,6 +105,7 @@ async function fetchList(q) {
   return [];
 }
 
+const EXTRA = [{"name": "Radio Ullash", "url": "https://stream.zeno.fm/gpgkgp9mp18uv.mp3", "hls": false, "logo": ""}, {"name": "Uttorbango Betar", "url": "https://stream.zeno.fm/spqbxkqxdf9uv", "hls": false, "logo": ""}, {"name": "Radio GoonGoon", "url": "https://audio.streamcast.xyz/listen/radiogoongoon/radio.mp3", "hls": false, "logo": ""}, {"name": "Radio Vivid Voice", "url": "https://stream.zeno.fm/xuin6ocdc2juv", "hls": false, "logo": ""}, {"name": "Rajshahi FM", "url": "https://stream.zeno.fm/nxfshdayjrdvv", "hls": false, "logo": ""}, {"name": "Mellow Bangla", "url": "https://radio.mellowbangla.com/stream", "hls": false, "logo": ""}, {"name": "Radio JKKNIU", "url": "https://stream.zeno.fm/risgdzpf1cxtv", "hls": false, "logo": ""}, {"name": "Bangladesh Betar", "url": "https://stream.zeno.fm/8sn7cac604zuv", "hls": false, "logo": ""}, {"name": "Radio Bushra", "url": "https://stream.zeno.fm/mzuka1fdxzzuv", "hls": false, "logo": ""}, {"name": "Radio Purbakantho", "url": "https://stream.zeno.fm/r8sntxcw81zuv", "hls": false, "logo": ""}, {"name": "A2Z RADIO", "url": "https://listen.radioking.com/radio/1743/stream/125", "hls": false, "logo": ""}, {"name": "Peoples Radio 91.6 FM", "url": "https://s3.myradiostream.com:14498/listen.mp3", "hls": false, "logo": ""}, {"name": "Radio Bhumi", "url": "https://stream.zeno.fm/be5bqmk1k18uv", "hls": false, "logo": ""}, {"name": "S-Radio", "url": "https://as1.digitalsynapsebd.com/proxy/zkpnarpg/stream", "hls": false, "logo": ""}, {"name": "Radio Shadhin", "url": "https://stream.zeno.fm/eabgu655puquv", "hls": false, "logo": ""}, {"name": "Muhammad Siddiq al-Minshawi", "url": "https://qurango.net/radio/mohammed_siddiq_alminshawi", "hls": false, "logo": ""}, {"name": "Radio Foorti", "url": "https://radiofoorti.fm/api/stream", "hls": false, "logo": ""}, {"name": "Dhaka FM", "url": "https://play.dhakafm904.com/;", "hls": false, "logo": ""}, {"name": "Universal Health Radio (বাংলা)", "url": "https://radio.universalhealthradio.org/uhr-bn.mp3", "hls": false, "logo": ""}, {"name": "Spice FM", "url": "https://stream.spicefmbd.com/stream.m3u8", "hls": true, "logo": ""}, {"name": "Radio Today", "url": "https://stream-285.surfernetwork.com/8wv4d8g4344tv", "hls": false, "logo": ""}, {"name": "Radio Din Raat 93.6 FM", "url": "https://mtv.sunplex.live/Radio-dinraat/tracks-a1/mono.m3u8", "hls": true, "logo": ""}, {"name": "Hemel Music", "url": "https://stream.zeno.fm/s4f64yu82c9uv", "hls": false, "logo": ""}, {"name": "Radio Sondhi", "url": "https://stream.zeno.fm/4k1vwiexedzvv", "hls": false, "logo": ""}];
 let found = [], current = null, favs = [], recent = [];
 try { favs = JSON.parse(localStorage.getItem("favorites")) || []; current = localStorage.getItem("lastChannel"); recent = JSON.parse(localStorage.getItem("recent")) || []; } catch (e) {}
 
@@ -145,7 +149,7 @@ function render() {
   all = [];
   $("lists").textContent = "";
   $("jump").textContent = "";
-  const groups = [["⭐ আমার ফেভারিট", favs], ...found];
+  const groups = [["⭐ আমার ফেভারিট", favs], ["➕ যোগ করা স্টেশন", EXTRA], ...found];
   const last = recent.find(x => x.url === current);
   if (last && !groups.some(g => g[1].some(x => x.url === current))) groups.push(["▶ শেষ শোনা", [last]]);
   const view = groups.filter(g => g[1].length).map(([title, list]) => ({
@@ -163,6 +167,10 @@ function render() {
     j.onclick = () => { h.scrollIntoView({ behavior: "smooth" }); };
     $("jump").appendChild(j);
   });
+  const v = document.createElement("button");
+  v.textContent = "🎬 ভিডিও";
+  v.onclick = () => $("video").scrollIntoView({ behavior: "smooth" });
+  $("jump").appendChild(v);
   at = all[was] && all[was].url === current ? was : Math.max(0, all.findIndex(x => x.url === current));
   $("scroll").scrollTop = y;
 }
@@ -224,7 +232,7 @@ async function init() {
   if (all.length) $("now").textContent = all[at].name + " (PLAY চাপুন)";
   autoStart();
   const results = await Promise.all(GROUPS.map(async g => (await Promise.all([].concat(g[1]).map(fetchList))).flat()));
-  const seen = new Set();
+  const seen = new Set(EXTRA.map(x => x.url));
   found = results.map((list, k) => [GROUPS[k][0], list.filter(s => {
     const url = s.url_resolved || "";
     const key = s.name.trim().toLowerCase();
@@ -349,6 +357,8 @@ if ("mediaSession" in navigator) {
   navigator.mediaSession.setActionHandler("previoustrack", $("prev").onclick);
   navigator.mediaSession.setActionHandler("nexttrack", $("next").onclick);
 }
+// ভিডিও খুললে রেডিও থেমে যায়
+$("video").onclick = e => { if (e.target.closest("a")) { userStopped = true; stop(); audio.pause(); } };
 init();
 </script>
 </body>
