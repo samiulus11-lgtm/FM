@@ -35,15 +35,25 @@ h2{color:#f2c94c;font-size:1.15rem;margin:20px 0 4px}
 .play img{display:block;width:36px;height:36px;margin:0 auto 4px;border-radius:8px;object-fit:contain;background:#fff}
 .grid .fav{padding:3px;background:#333;font-size:.8rem}
 .grid .fav.yes{background:#b8860b}
-#net{position:absolute;left:8px;top:8px;width:30px;height:30px;padding:5px;border-radius:8px;background:#17364d}
-#net svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
-h1{padding:10px 92px}
-#zz{position:absolute;left:44px;top:8px;height:30px;width:52px;border:0;border-radius:8px;background:#17364d;color:#fff;font-size:.75rem}
+h1{padding:10px 64px}
+#zz{position:absolute;left:8px;top:8px;height:30px;width:52px;border:0;border-radius:8px;background:#17364d;color:#fff;font-size:.75rem}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+#top{position:relative;flex:none}
+#scroll{flex:1;min-height:0;overflow-y:auto}
+#bars{height:36px}
+#jump{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}
+#jump button{flex:none}
+h2{margin:8px 0 2px;font-size:.95rem}
+.grid{gap:4px;padding:2px 4px}
+.card{height:var(--row,92px);gap:2px;min-width:0}
+.grid .play{min-height:0;overflow:hidden;padding:3px 2px}
+.play img,.icon{width:auto;height:30px;line-height:30px;margin:0 auto 2px}
+.play img{width:30px}
+.grid .fav{flex:none;padding:1px}
 </style>
 </head>
 <body>
 <div id="top">
-<button id="net" type="button"></button>
 <select id="zz" aria-label="স্লিপ মোড"><option value="0">😴</option><option value="30">😴৩০</option><option value="45">😴৪৫</option></select>
 <h1>বাংলা FM রেডিও</h1>
 <div id="bars"></div>
@@ -51,8 +61,10 @@ h1{padding:10px 92px}
 <div class="ctl"><button id="prev" aria-label="আগের চ্যানেল">⏮</button><button id="play">▶ PLAY</button><button id="next" aria-label="পরের চ্যানেল">⏭</button></div>
 <nav id="jump"></nav>
 </div>
+<div id="scroll">
 <main id="lists"></main>
 <p id="missing" style="padding:0 12px;color:#aab"></p>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script>
 // radio-browser.info: বিনামূল্যের পাবলিক রেডিও তালিকা, কোনো API কী লাগে না
@@ -128,24 +140,17 @@ function card(st, i) {
   return box;
 }
 
-// সাম্প্রতিক শোনা চ্যানেল যত নতুন, তত উপরে
-const rank = st => { if (st.url === current) return -1; const i = recent.findIndex(x => x.url === st.url); return i < 0 ? 999 : i; };
-
 function render() {
-  const y = scrollY;
+  const y = $("scroll").scrollTop, was = at;
   all = [];
   $("lists").textContent = "";
   $("jump").textContent = "";
   const groups = [["⭐ আমার ফেভারিট", favs], ...found];
   const last = recent.find(x => x.url === current);
   if (last && !groups.some(g => g[1].some(x => x.url === current))) groups.push(["▶ শেষ শোনা", [last]]);
-  // all-এর ক্রম স্থির থাকে (আগের/পরের বোতামের জন্য), শুধু পর্দার সাজানো বদলায়
-  const view = groups.filter(g => g[1].length).map(([title, list]) => {
-    const items = list.map(st => { all.push({ ...st, b: [] }); return { st, i: all.length - 1 }; });
-    items.sort((a, b) => rank(a.st) - rank(b.st));
-    return { title, items, top: rank(items[0].st) };
-  });
-  view.sort((a, b) => a.top - b.top);
+  const view = groups.filter(g => g[1].length).map(([title, list]) => ({
+    title, items: list.map(st => { all.push({ ...st, b: [] }); return { st, i: all.length - 1 }; })
+  }));
   view.forEach(({ title, items }) => {
     const h = document.createElement("h2");
     h.textContent = title + " (" + items.length + ")";
@@ -155,25 +160,33 @@ function render() {
     $("lists").append(h, grid);
     const j = document.createElement("button");
     j.textContent = title;
-    j.onclick = () => { h.style.scrollMarginTop = $("top").offsetHeight + "px"; h.scrollIntoView({ behavior: "smooth" }); };
+    j.onclick = () => { h.scrollIntoView({ behavior: "smooth" }); };
     $("jump").appendChild(j);
   });
-  at = Math.max(0, all.findIndex(x => x.url === current));
-  scrollTo(0, y);
+  at = all[was] && all[was].url === current ? was : Math.max(0, all.findIndex(x => x.url === current));
+  $("scroll").scrollTop = y;
 }
 
-// যে চ্যানেল সত্যিই বাজছে সেটা মনে রেখে উপরে তোলা
+// যে চ্যানেল সত্যিই বাজছে সেটা মনে রাখা
 function remember() {
   const s = all[at];
   if (!s || (recent[0] && recent[0].url === s.url)) return;
   const { b, ...st } = s;
   recent = [st, ...recent.filter(x => x.url !== st.url)].slice(0, 30);
   try { localStorage.setItem("recent", JSON.stringify(recent)); localStorage.setItem("lastChannel", st.url); } catch (e) {}
-  const keep = at;
-  render();
-  if (all[keep] && all[keep].url === st.url) at = keep;
-  scrollTo({ top: 0, behavior: "smooth" });
 }
+
+// পর্দায় ৫টা লাইন; যে লাইনে গান বাজছে সেটা মাঝখানে (৩ নম্বরে) থাকে
+function fit() {
+  $("scroll").style.setProperty("--row", Math.max(80, Math.floor(($("scroll").clientHeight - 16) / 5)) + "px");
+}
+function center() {
+  const x = all[at];
+  if (!x || x.url !== current) return;
+  const box = $("scroll"), c = x.b[0].parentNode.getBoundingClientRect(), r = box.getBoundingClientRect();
+  box.scrollBy({ top: c.top - r.top - (r.height - c.height) / 2, behavior: "smooth" });
+}
+window.addEventListener("resize", () => { fit(); center(); });
 
 // স্ক্রিনশটের নাম ধরে ধরে স্ট্রিম লিংক খোঁজা
 const WANTED = "Spice FM|Radio Bhumi|Dhaka FM|Radio Today|Jago FM|Peoples Radio|Radio Foorti|Radio Din Raat|Radio 71|Radio Shadhin|Radio Amber|Traffic FM|Radio Chilmari|Radio Bikrampur|Radio Nalta|Radio Sagar|Radio Saikat|Lokobetar|Radio Mukti|Radio Meghna|Radio Naf|BU Radio|Radio JKKNIU|Radio Purbakantho|Uttorbango Betar|Radio Treetal|Radio GoonGoon|FnF|Mellow Bangla|London Bangla Radio|Rajshahi FM|Sylheti Music|Betar Torongo|Bengali Radio|QFM|Radio Jamuna|Radio Dhoni|Nazrul Geeti|Band Radio|Relaks Radio|Radio Vivid Voice|Gaan Baksho|SBS Bangla|Radio Bushra|Radio Shodesh|Radio Anannya|Radio Ullash|Irish Bangla|Radio Janata|Radio 19|Radio Hearts|Nex Radio|Bindaz FM|Sakib FM|Farm Radio|Woadi|Shanti Radio|Mirchi FM Fiji|Rainbow FM|Humm FM|Big FM|Kadak FM|Radio Azad|Asian Sound|Asian Air Radio|Asian Music Radio|Lyca Radio|Lyca Gold|Radio Dabang|Bharat FM|Radio Sangam|Vividh Bharati|FM Gold|Fun Asia|Radio Olive|Intense|Ujala Radio|Suno 1024|Bolly 92.3|Radio Komal|Sky Radio|Marina Mango|Wazaa FM|Sargam FM|Radio Rasonic|Walk Talk|CHIN|Taal FM|Radio Ashiqana|Vahon|Radio Zindagi|Radio Masti|Radio Afsana|Radio Mastana|Radio S1|Suvidha Radio|Radio Jaras|FM 91|Shabnam Radio|Revive FM|Hindvani|Radio Sargam|Sitara FM|Radio Nagma|Naya Andaz|Sangeet Radio|Radio Guyana|Lotus FM|East FM|Eastwave|Gaane Purane|Hindi Old Songs|Radio Namkin|Hindi Retro|Shripad|Radio Indradhanush|Old Gold|Hindi Old Hits|Sandesh Radio|Radio 88|Radio Taj|Gold Revivals|Rangeela|Madhur Awaz|Radio SBS FM|Hits of Bollywood|Mohabbat Radio|Radio Adda|Radio Antara|Roqraw|Madhur Sangeet|Agra Radio|Radio Gazal|Sangeet Samvaad|Suranjali|Hindi Gold|Oye India|Club Asia|Olive Retro|Golden Voice|Goldy Evergreen|Taal Radio|Evergreen Old|Classic Radio Hindi|Bolly Hits".split("|");
@@ -199,12 +212,15 @@ async function findWanted(seen) {
   await Promise.all([worker(), worker(), worker(), worker()]);
   found.push(["স্ক্রিনশটের আরও চ্যানেল", hits]);
   render();
+  center();
   $("missing").textContent = missing.length ? "যেগুলো পাওয়া যায়নি (" + missing.length + "): " + missing.join(", ") : "";
   if (audio.paused) $("now").textContent = "একটা চ্যানেল বেছে নিন";
 }
 
 async function init() {
+  fit();
   render();
+  center();
   if (all.length) $("now").textContent = all[at].name + " (PLAY চাপুন)";
   autoStart();
   const results = await Promise.all(GROUPS.map(async g => (await Promise.all([].concat(g[1]).map(fetchList))).flat()));
@@ -217,12 +233,24 @@ async function init() {
     return true;
   }).slice(0, GROUPS[k][2]).map(toStation)]);
   render();
+  center();
   autoStart();
   await findWanted(seen);
 }
 
+// শুধু ওয়াইফাইতে বাজবে। ব্রাউজার ওয়াইফাই নিশ্চিত করতে না পারলেও বাজবে না
+const wifiOk = () => ["wifi", "ethernet"].includes(navigator.connection && navigator.connection.type);
+// স্ট্রিম পুরো ছেড়ে দেওয়া, যাতে পেছনে ডাটা টানতে না থাকে
+function cutStream() {
+  stop(); audio.pause();
+  if (hls) { hls.destroy(); hls = null; }
+  audio.removeAttribute("src"); audio.load();
+  $("now").textContent = navigator.connection && navigator.connection.type ? "ওয়াইফাই নেই, তাই রেডিও বন্ধ" : "এই ব্রাউজার ওয়াইফাই চিনতে পারছে না। Chrome-এ খুলুন";
+}
+
 function tune(i) {
   if (!all.length) return;
+  if (!wifiOk()) { cutStream(); return; }
   at = (i + all.length) % all.length;
   const s = all[at];
   current = s.url;
@@ -232,6 +260,7 @@ function tune(i) {
   userStopped = false; blocked = false;
   arm();
   $("play").textContent = "⏸ PAUSE";
+  center();
   if (hls) { hls.destroy(); hls = null; }
   if (s.hls && window.Hls && Hls.isSupported()) {
     hls = new Hls();
@@ -239,7 +268,7 @@ function tune(i) {
     hls.loadSource(s.url);
     hls.attachMedia(audio);
   } else audio.src = s.url;
-  audio.play().catch(e => { if (e.name === "NotAllowedError") { blocked = true; stop(); $("now").textContent = "PLAY চাপুন"; } });
+  audio.play().catch(e => { if (e.name === "NotAllowedError") { blocked = true; stop(); $("now").textContent = "শুনতে পর্দায় যেকোনো জায়গায় ছুঁয়ে দিন"; } });
   timer = setTimeout(skip, 15000);
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: s.name, artist: "বাংলা FM রেডিও" });
 }
@@ -256,15 +285,9 @@ function skip() {
   timer = setTimeout(() => tune(at + 1), ++fails > 8 ? 1000 : 0);
 }
 
-// একটানা সর্বোচ্চ: মোবাইল ডেটায় ৪৫ মিনিট, ওয়াইফাইতে ১ ঘণ্টা
-const DATA_LIMIT = 45 * 60 * 1000, WIFI_LIMIT = 60 * 60 * 1000;
-let deadline = 0, started = 0, sleeper, manualWifi = false;
-// ব্রাউজার জানালে "wifi" বা "cellular", না জানালে ""
-function netType() {
-  const t = navigator.connection && navigator.connection.type;
-  return t === "wifi" || t === "ethernet" ? "wifi" : t === "cellular" ? "cellular" : "";
-}
-const onWifi = () => netType() ? netType() === "wifi" : manualWifi;
+// একটানা সর্বোচ্চ ১ ঘণ্টা
+const LIMIT = 60 * 60 * 1000;
+let deadline = 0, sleeper;
 function setSleep(at) {
   deadline = at;
   clearTimeout(sleeper);
@@ -272,30 +295,7 @@ function setSleep(at) {
 }
 function arm() {
   wanting = true;
-  if (deadline) return;
-  started = Date.now();
-  setSleep(started + (onWifi() ? WIFI_LIMIT : DATA_LIMIT));
-}
-// বাজার মাঝখানে নেটওয়ার্ক বদলালে সময়সীমাও বদলায়
-function netChanged() {
-  showNet();
-  guardData();
-  if (!deadline || (navigator.connection && navigator.connection.type === "none")) return;
-  setSleep(onWifi() ? started + WIFI_LIMIT : Math.min(deadline, Date.now() + DATA_LIMIT));
-}
-// উপরে বাম পাশে শুধু ছোট আইকন
-const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const ICONS = {
-  wifi: svg('<path d="M2 9a15 15 0 0 1 20 0M5.500 13a10 10 0 0 1 13 0M9 16.500a5 5 0 0 1 6 0M12 20h.01"/>'),
-  cellular: svg('<path d="M4 20v-3M9.500 20v-7M15 20V9M20.500 20V4"/>'),
-  unknown: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>'),
-  off: svg('<path d="M4 4l16 16M20 4L4 20"/>')
-};
-function showNet() {
-  const b = $("net"), off = navigator.onLine === false;
-  const k = off ? "off" : netType() || (manualWifi ? "wifi" : "unknown");
-  b.innerHTML = ICONS[k];
-  b.setAttribute("aria-label", { wifi: "ওয়াইফাই", cellular: "মোবাইল ডেটা", unknown: "ইন্টারনেট", off: "ইন্টারনেট নেই" }[k]);
+  if (!deadline) setSleep(Date.now() + LIMIT);
 }
 function sleep() {
   userStopped = true;
@@ -318,11 +318,8 @@ $("zz").onchange = () => {
 function autoStart() {
   if (!wanting && !userStopped && all.length && navigator.onLine !== false && !document.hidden) { fails = 0; tune(at); }
 }
-// স্ক্রিন বন্ধ থাকলে শুধু ওয়াইফাইতে চলবে
-function guardData() {
-  if (document.hidden && wanting && !onWifi()) { stop(); audio.pause(); }
-}
-document.addEventListener("visibilitychange", () => { guardData(); autoStart(); });
+if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener("change", () => { if (wifiOk()) autoStart(); else cutStream(); });
+document.addEventListener("visibilitychange", () => { autoStart(); });
 window.addEventListener("online", autoStart);
 // ব্রাউজার নিজে চালু হওয়া আটকালে পর্দায় যেকোনো জায়গায় একবার ছুঁলেই চালু
 document.addEventListener("click", e => { if (blocked && !e.target.closest("button,select")) autoStart(); });
@@ -352,21 +349,6 @@ if ("mediaSession" in navigator) {
   navigator.mediaSession.setActionHandler("previoustrack", $("prev").onclick);
   navigator.mediaSession.setActionHandler("nexttrack", $("next").onclick);
 }
-// অ্যান্ড্রয়েডে প্রথম চাপে Brave-এ খোলে; Brave না থাকলে এই ব্রাউজারেই থাকে
-let triedBrave = false;
-document.addEventListener("click", e => {
-  if (triedBrave || navigator.brave || matchMedia("(display-mode: standalone)").matches || location.protocol !== "https:" || location.hash === "#nobrave" || !/Android/i.test(navigator.userAgent)) return;
-  triedBrave = true;
-  e.preventDefault();
-  e.stopPropagation();
-  const here = location.href.split("#")[0];
-  location.href = "intent://" + here.slice(8) + "#Intent;scheme=https;package=com.brave.browser;S.browser_fallback_url=" + encodeURIComponent(here + "#nobrave") + ";end";
-}, true);
-$("net").onclick = () => { if (!netType()) manualWifi = !manualWifi; netChanged(); userStopped = false; autoStart(); };
-if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener("change", netChanged);
-window.addEventListener("online", showNet);
-window.addEventListener("offline", showNet);
-showNet();
 init();
 </script>
 </body>
