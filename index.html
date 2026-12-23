@@ -146,6 +146,35 @@ const NEW_BD = [
   {"name": "Radio Ullash", "url": "https://stream.zeno.fm/gpgkgp9mp18uv.mp3", "logo": "", "hls": false},
   {"name": "Radio Purbakantho", "url": "https://stream.zeno.fm/r8sntxcw81zuv", "logo": "", "hls": false}
 ];
+// বাংলাদেশ বেতার: একটা লিঙ্ক না বাজলে বেতারেরই পরের লিঙ্ক
+const BETAR_URLS = [
+  "https://stream.zeno.fm/8sn7cac604zuv",
+  "http://as3.digitalsynapsebd.com:8582/stream",
+  "https://as1.digitalsynapsebd.com/proxy/bbrajmw/stream",
+  "http://as3.digitalsynapsebd.com:8263/;stream.mp3",
+  "http://as1.digitalsynapsebd.com:8582/;"
+].filter(u => location.protocol !== "https:" || u.startsWith("https:"));
+const BETAR = [{ name: "বাংলাদেশ বেতার", url: BETAR_URLS[0], alt: BETAR_URLS.slice(1), logo: "", hls: false }];
+// radio-browser-এর তালিকা থেকে বেতারের বাড়তি লিঙ্ক
+function addBetar(urls) {
+  urls.forEach(u => {
+    if ((location.protocol !== "https:" || u.startsWith("https:")) && !BETAR_URLS.includes(u) && BETAR_URLS.length < 8) {
+      BETAR_URLS.push(u); BETAR[0].alt.push(u);
+    }
+  });
+}
+try { addBetar(JSON.parse(localStorage.getItem("betarUrls")) || []); } catch (e) {}
+async function loadBetar() {
+  try {
+    const r = await fetch("https://all.api.radio-browser.info/json/stations/byname/betar", { signal: AbortSignal.timeout(8000) });
+    const urls = (await r.json())
+      .filter(x => x.countrycode === "BD" && /bangladesh betar|বাংলাদেশ বেতার/i.test(x.name))
+      .sort((a, b) => b.lastcheckok - a.lastcheckok)
+      .map(x => x.url_resolved).filter(Boolean);
+    addBetar(urls);
+    localStorage.setItem("betarUrls", JSON.stringify(urls));
+  } catch (e) {}
+}
 let found = [], current = null, favs = [], recent = [];
 try { favs = JSON.parse(localStorage.getItem("favorites")) || []; current = localStorage.getItem("lastChannel"); recent = JSON.parse(localStorage.getItem("recent")) || []; } catch (e) {}
 
@@ -188,7 +217,7 @@ function card(st, i) {
 const sameUrl = u => u.toLowerCase().replace(/^https?:\/\//, "").replace(/[\/;]+$/, "");
 const hasBangla = x => /[\u0980-\u09FF]/.test(x.name);
 function newOnly() {
-  const have = [...found.flatMap(g => g[1]), ...EXTRA];
+  const have = [...BETAR, ...found.flatMap(g => g[1]), ...EXTRA];
   const urls = new Set(have.map(x => sameUrl(x.url))), names = new Set(have.map(x => norm(x.name)));
   return NEW_BD.filter(x => !urls.has(sameUrl(x.url)) && !names.has(norm(x.name))).sort((a, b) => hasBangla(b) - hasBangla(a));
 }
@@ -198,7 +227,7 @@ function render() {
   all = [];
   $("lists").textContent = "";
   $("jump").textContent = "";
-  const groups = [["⭐ আমার ফেভারিট", favs], ...found.filter(g => g[0] === "বাংলাদেশের চ্যানেল"), ["নিউ বাংলাদেশ", newOnly()], ["🌐 ইন্টারনেট রেডিও", EXTRA], ...found.filter(g => g[0] !== "বাংলাদেশের চ্যানেল")];
+  const groups = [["⭐ আমার ফেভারিট", favs], ["📻 বাংলাদেশ বেতার", BETAR], ...found.filter(g => g[0] === "বাংলাদেশের চ্যানেল"), ["নিউ বাংলাদেশ", newOnly()], ["🌐 ইন্টারনেট রেডিও", EXTRA], ...found.filter(g => g[0] !== "বাংলাদেশের চ্যানেল")];
   const last = recent.find(x => x.url === current);
   if (last && !groups.some(g => g[1].some(x => x.url === current))) groups.push(["▶ শেষ শোনা", [last]]);
   groups.sort((a, b) => (a[0] === "হিন্দি চ্যানেল") - (b[0] === "হিন্দি চ্যানেল"));
@@ -300,6 +329,7 @@ async function refresh(force) {
       try { localStorage.setItem("lists", JSON.stringify(found)); } catch (e) {}
       render();
       center();
+      await loadBetar();
       await loadRadios();
       searched = Date.now();
       autoStart();
@@ -341,11 +371,13 @@ function cutStream() {
   $("now").textContent = "ওয়াইফাই নেই, তাই রেডিও বন্ধ। ডাটায় শুনতে 'ডাটা' বোতাম চাপুন";
 }
 
-function tune(i) {
+function tune(i, n = 0) {
   if (!all.length) return;
   if (!netOk()) { cutStream(); return; }
   at = (i + all.length) % all.length;
   const s = all[at];
+  const urls = [s.url, ...(s.alt || [])], src = urls[n % urls.length];
+  attempt = n;
   current = s.url;
   all.forEach(x => x.b.forEach(b => b.classList.toggle("sel", x.url === s.url)));
   $("now").textContent = s.name + " চালু হচ্ছে...";
@@ -358,15 +390,16 @@ function tune(i) {
   if (s.hls && window.Hls && Hls.isSupported()) {
     hls = new Hls();
     hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) skip(); });
-    hls.loadSource(s.url);
+    hls.loadSource(src);
     hls.attachMedia(audio);
-  } else audio.src = s.url;
+  } else audio.src = src;
   audio.play().catch(e => { if (e.name === "NotAllowedError") { blocked = true; stop(); $("now").textContent = "শুনতে পর্দায় যেকোনো জায়গায় ছুঁয়ে দিন"; } });
   timer = setTimeout(skip, 15000);
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: s.name, artist: "বাংলা FM রেডিও" });
 }
 
 // বন্ধ চ্যানেল হলে চালু চ্যানেল না পাওয়া পর্যন্ত পরেরটায় যেতে থাকে
+let attempt = 0;
 function skip() {
   clearTimeout(timer);
   if (!wanting) return;
@@ -375,7 +408,9 @@ function skip() {
     timer = setTimeout(skip, 3000);
     return;
   }
-  timer = setTimeout(() => tune(at + 1), ++fails > 8 ? 1000 : 0);
+  // বেতারের আরও লিঙ্ক বাকি থাকলে আগে সেগুলো, তারপর আগের মতো পরের চ্যানেল
+  const more = attempt < (all[at].alt || []).length;
+  timer = setTimeout(() => more ? tune(at, attempt + 1) : tune(at + 1), !more && ++fails > 8 ? 1000 : 0);
 }
 
 // একটানা সর্বোচ্চ ১ ঘণ্টা
