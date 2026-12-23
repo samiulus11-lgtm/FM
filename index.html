@@ -227,7 +227,7 @@ function render() {
   all = [];
   $("lists").textContent = "";
   $("jump").textContent = "";
-  const groups = [["⭐ আমার ফেভারিট", favs], ["📻 বাংলাদেশ বেতার", BETAR], ...found.filter(g => g[0] === "বাংলাদেশের চ্যানেল"), ["নিউ বাংলাদেশ", newOnly()], ["🌐 ইন্টারনেট রেডিও", EXTRA], ...found.filter(g => g[0] !== "বাংলাদেশের চ্যানেল")];
+  const groups = [["⭐ আমার ফেভারিট", favs], ["বাংলাদেশের চ্যানেল", [...BETAR, ...found.filter(g => g[0] === "বাংলাদেশের চ্যানেল").flatMap(g => g[1]).filter(x => x.url !== BETAR[0].url)]], ["নিউ বাংলাদেশ", newOnly()], ["🌐 ইন্টারনেট রেডিও", EXTRA], ...found.filter(g => g[0] !== "বাংলাদেশের চ্যানেল")];
   const last = recent.find(x => x.url === current);
   if (last && !groups.some(g => g[1].some(x => x.url === current))) groups.push(["▶ শেষ শোনা", [last]]);
   groups.sort((a, b) => (a[0] === "হিন্দি চ্যানেল") - (b[0] === "হিন্দি চ্যানেল"));
